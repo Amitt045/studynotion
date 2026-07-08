@@ -8,7 +8,7 @@ const Profile = require("../Model/Profile");
 require("dotenv").config();
 
 
-// fetch all data from req.bodu
+// fetch all data from req.body
 // validation
 // match the password
  // check existing user from finding the email id
