@@ -12,36 +12,31 @@ dotenv.config();
 
 exports.auth = async (req, res, next) => {
 	try {
-		
-		
-		const token = (
-			req.cookies.token ||
-			req.body.token ||
-			req.header("Authorization")?.replace("Bearer ", "")
-		)?.replace(/"/g, "");
+		const rawToken =
+			req.cookies?.token ||
+			req.body?.token ||
+			req.header("Authorization")?.replace(/^Bearer\s+/, "");
+
+		const token = rawToken?.replace(/^"|"$/g, "").replace(/\\"/g, "").trim();
 		
 		console.log("Auth Header:", req.header("Authorization"));
 		console.log("Token received:", token);
 		
-		if (!token) {
+		if (!token || token === "null" || token === "undefined") {
 			return res.status(401).json({ success: false, message: `Token Missing` });
 		}
 
 		try {
-			
 			const decode = await jwt.verify(token, process.env.JWT_SECRET);
-			console.log(decode);
-			
+			console.log("Decoded JWT payload:", decode);
 			req.user = decode;
-			console.log(req.user);
 		} catch (error) {
-			
+			console.error("JWT Verification error:", error.message);
 			return res
 				.status(401)
 				.json({ success: false, message: "token is invalid" });
 		}
 
-		
 		next();
 	} catch (error) {
 		
@@ -89,11 +84,9 @@ exports.isAdmin = async (req, res, next) => {
 exports.isInstructor = async (req, res, next) => {
 	try {
 		const userDetails = await User.findOne({ email: req.user.email });
-		console.log(userDetails);
+		console.log("isInstructor userDetails:", userDetails?.email, userDetails?.accountType);
 
-		console.log(userDetails.accountType);
-
-		if (userDetails.accountType !== "Instructor") {
+		if (!userDetails || userDetails.accountType !== "Instructor") {
 			return res.status(401).json({
 				success: false,
 				message: "This is a Protected Route for Instructor",
@@ -101,6 +94,7 @@ exports.isInstructor = async (req, res, next) => {
 		}
 		next();
 	} catch (error) {
+		console.error("isInstructor middleware error:", error);
 		return res
 			.status(500)
 			.json({ success: false, message: `User Role Can't be Verified` });

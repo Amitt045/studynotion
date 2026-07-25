@@ -10,7 +10,18 @@ exports.uploadImageToCloudinary = async (file, folder, height, quality) => {
   }
   options.resource_type = "auto";
   console.log("OPTIONS", options);
-  return await cloudinary.uploader.upload(file.tempFilePath, options);
+  
+  if (file.tempFilePath) {
+    return await cloudinary.uploader.upload(file.tempFilePath, options);
+  } else {
+    return await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(options, (error, result) => {
+        if (error) reject(error);
+        else resolve(result);
+      });
+      uploadStream.end(file.data);
+    });
+  }
 };
 
 

@@ -48,3 +48,50 @@ exports.updateCourseProgress = async (req, res) => {
     });
   }
 };
+
+exports.getProgressPercentage = async (req, res) => {
+  const { courseId } = req.body;
+  const userId = req.user.id;
+
+  try {
+    let courseProgress = await CourseProgress.findOne({
+      courseID: courseId,
+      userId: userId,
+    });
+
+    if (!courseProgress) {
+      return res.status(400).json({
+        success: false,
+        message: "Course progress does not exist",
+      });
+    }
+
+    const course = await Course.findById(courseId).populate({
+      path: "courseContent",
+      populate: { path: "subSection" },
+    });
+
+    let totalSubSections = 0;
+    course.courseContent.forEach((section) => {
+      totalSubSections += section.subSection.length;
+    });
+
+    const progressPercentage =
+      totalSubSections === 0
+        ? 100
+        : Math.round(
+            (courseProgress.completedVideos.length / totalSubSections) * 100 * 100
+          ) / 100;
+
+    return res.status(200).json({
+      success: true,
+      data: progressPercentage,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+};

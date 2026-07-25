@@ -88,7 +88,6 @@ export const addCourseDetails = async (data, token) => {
   const toastId = toast.loading("Loading...")
   try {
     const response = await apiConnector("POST", CREATE_COURSE_API, data, {
-      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     })
     console.log("CREATE COURSE API RESPONSE............", response)
@@ -111,7 +110,6 @@ export const editCourseDetails = async (data, token) => {
   const toastId = toast.loading("Loading...")
   try {
     const response = await apiConnector("POST", EDIT_COURSE_API, data, {
-      "Content-Type": "multipart/form-data",
       Authorization: `Bearer ${token}`,
     })
     console.log("EDIT COURSE API RESPONSE............", response)
@@ -367,7 +365,7 @@ export const markLectureAsComplete = async (data, token) => {
 }
 
 // create a rating for course 
-// eror in this
+// error in this
 export const createRating = async (data, token) => {
   const toastId = toast.loading("Loading...")
   console.log(data);

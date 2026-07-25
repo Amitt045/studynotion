@@ -45,14 +45,14 @@ export default function Upload({
   }
 
   useEffect(() => {
-    register(name, { required: true })
+    register(name, { required: !editData && !viewData })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [register])
+  }, [register, editData, viewData])
 
   useEffect(() => {
-    setValue(name, selectedFile)
+    setValue(name, selectedFile || editData || viewData)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedFile, setValue])
+  }, [selectedFile, editData, viewData, setValue])
 
   return (
     <div className="flex flex-col space-y-2">

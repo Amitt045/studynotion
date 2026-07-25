@@ -47,7 +47,7 @@ export async function BuyCourse(token, courses, user_details, navigate, dispatch
     console.log("PAYMENT RESPONSE FROM BACKEND............", orderResponse.data)
 
     const options = {
-      key: "rzp_test_vsLHHCgamWA71m", 
+      key:process.env.REACT_APP_RAZORPAY_KEY, 
       currency: orderResponse.data.data.currency,
       amount: orderResponse.data.data.amount,
       order_id: orderResponse.data.data.id,

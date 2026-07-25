@@ -14,17 +14,27 @@ export const CatalogPage = () => {
     const [active, setActive] = useState(1)
     const [catalogPageData, setCatalogPageData] = useState(null)
     const [categoryId, setCategoryId] = useState("")
+    const [notFound, setNotFound] = useState(false)
   
     useEffect(() => {
+      setNotFound(false)
+      setCatalogPageData(null)
+      setCategoryId("")
       ; (async () => {
         try {
           const res = await apiConnector("GET", categories.CATEGORIES_API)
-          const category_id = res?.data?.data?.filter(
+          const matchedCategory = res?.data?.data?.filter(
             (ct) => ct.name.split(" ").join("-").toLowerCase() === catalogName
-          )[0]._id
-          setCategoryId(category_id)
+          )[0]
+
+          if (!matchedCategory) {
+            setNotFound(true)
+            return
+          }
+          setCategoryId(matchedCategory._id)
         } catch (error) {
           console.log("Could not fetch Categories.", error)
+          setNotFound(true)
         }
       })()
     }, [catalogName])
@@ -36,15 +46,43 @@ export const CatalogPage = () => {
             setCatalogPageData(res)
           } catch (error) {
             console.log(error)
+            setNotFound(true)
           }
         })()
       }
     }, [categoryId])
+
+      if (notFound) {
+      return (
+        <div className="grid min-h-[calc(100vh-3.5rem)] place-items-center text-center text-richblack-5">
+          <div>
+            <p className="text-2xl font-semibold">No courses found for "{catalogName}"</p>
+            <p className="mt-2 text-richblack-300">
+              This category may not exist yet, or the backend API is unreachable.
+              Check that REACT_APP_BASE_URL is set and the server is running.
+            </p>
+          </div>
+        </div>
+      )
+    }
   
     if (loading || !catalogPageData) {
       return (
         <div className="grid min-h-[calc(100vh-3.5rem)] place-items-center">
           <div className="spinner"></div>
+        </div>
+      )
+    }
+
+    if (!catalogPageData?.data) {
+      return (
+        <div className="grid min-h-[calc(100vh-3.5rem)] place-items-center text-center text-richblack-5">
+          <div>
+            <p className="text-2xl font-semibold">No courses available yet</p>
+            <p className="mt-2 text-richblack-300">
+              This category doesn't have any published courses.
+            </p>
+          </div>
         </div>
       )
     }

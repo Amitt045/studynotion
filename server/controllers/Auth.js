@@ -5,6 +5,7 @@ const jwt = require("jsonwebtoken");
 const otpGenerator = require("otp-generator");
 const mailSender = require("../Util/MailSender");
 const Profile = require("../Model/Profile");
+const { passwordUpdated } = require("../mail/Template/passwordUpdate");
 require("dotenv").config();
 
 
@@ -84,8 +85,7 @@ exports.signup = async (req, res) => {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    let approved = "";
-    approved === "Instructor" ? (approved = false) : (approved = true);
+    const approved = accountType === "Instructor" ? false : true;
 
     const profileDetails = await Profile.create({
       gender: null,
@@ -149,7 +149,7 @@ exports.login = async (req, res) => {
 
     if (await bcrypt.compare(password, user.password)) {
       const token = jwt.sign(
-        { email: user.email, id: user._id, role: user.role },
+        { email: user.email, id: user._id, accountType: user.accountType },
         process.env.JWT_SECRET,
         {
           expiresIn: "24h",
@@ -211,14 +211,17 @@ exports.sendotp = async (req, res) => {
       lowerCaseAlphabets: false,
       specialChars: false,
     });
-    const result = await OTP.findOne({ otp: otp }); // kisi aur user k liye ye same otp to generate nhii hua h islie hmne ye likhaa
+    let result = await OTP.findOne({ otp: otp });
     console.log("Result is Generate OTP Func");
     console.log("OTP", otp);
     console.log("Result", result);
     while (result) {
       otp = otpGenerator.generate(6, {
         upperCaseAlphabets: false,
+        lowerCaseAlphabets: false,
+        specialChars: false,
       });
+      result = await OTP.findOne({ otp: otp });
     }
     const otpPayload = { email, otp };
     const otpBody = await OTP.create(otpPayload);

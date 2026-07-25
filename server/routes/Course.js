@@ -72,7 +72,7 @@ router.post("/getFullCourseDetails", auth, getFullCourseDetails);
 
 router.post("/updateCourseProgress", auth, isStudent, updateCourseProgress);
 
-router.delete("/deleteCourse", deleteCourse);
+router.delete("/deleteCourse", auth, isInstructor, deleteCourse);
 
 router.post("/createCategory", auth, isAdmin, createCategory);
 router.get("/showAllCategories", showAllCategories);

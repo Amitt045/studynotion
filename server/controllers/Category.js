@@ -7,7 +7,7 @@ const Category = require("../Model/Category");
 /// fetch the name and description
 // valiation
 // create the entry in db
-// then return respoinse
+// then return response
 
 function getRandomInt(max) {
   return Math.floor(Math.random() * max);
@@ -31,7 +31,7 @@ exports.createCategory = async (req, res) => {
     });
   } catch (error) {
     return res.status(500).json({
-      success: true,
+      success: false,
       message: error.message,
     });
   }
@@ -46,12 +46,9 @@ exports.showAllCategories = async (req, res) => {
   try {
     const allCategories = await Category.find().populate("courses");
     console.log(allCategories);
-    const categoriesWithPublishedCourses = allCategories.filter((category) =>
-      category.courses.some((course) => course.status === "Published")
-    );// some function return krta h ki koi ek course ka status published h ya nhii agr hain to vo course return krdega
     res.status(200).json({
       success: true,
-      data: categoriesWithPublishedCourses,
+      data: allCategories,
     });
   } catch (error) {
     res.status(500).json({
@@ -82,27 +79,23 @@ exports.categoryPageDetails = async (req, res) => {
         .json({ success: false, message: "Category not found" });
     }
 
-    if (selectedCategory.courses.length === 0) {
-      console.log("No courses found for the selected category.");
-      return res.status(200).json({
-        success: true,
-        message: "No courses found for the selected category.",
-      });
-    }
-
+    // Find a different category to suggest
     const categoriesExceptSelected = await Category.find({
       _id: { $ne: categoryId },
     });
-    let differentCategory = await Category.findOne(
-      categoriesExceptSelected[getRandomInt(categoriesExceptSelected.length)]
-        ._id
-    )
-      .populate({
-        path: "courses",
-        match: { status: "Published" },
-      })
-      .exec();
-    console.log();
+
+    let differentCategory = null;
+    if (categoriesExceptSelected.length > 0) {
+      differentCategory = await Category.findById(
+        categoriesExceptSelected[getRandomInt(categoriesExceptSelected.length)]
+          ._id
+      )
+        .populate({
+          path: "courses",
+          match: { status: "Published" },
+        })
+        .exec();
+    }
 
     const allCategories = await Category.find()
       .populate({

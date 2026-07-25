@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FaArrowRight } from "react-icons/fa";
 import { Link } from 'react-router-dom';
 import HighlighText from '../components/core/HighlighText';
@@ -11,7 +11,32 @@ import Instructor from '../components/core/HomePage/Instructor';
 import Footer from '../common/Footer';
 import ExploreMore from '../components/core/HomePage/ExploreMore';
 import ReviewSlider from '../common/ReviewSlider';
+import { apiConnector } from '../services/apiConnector';
+import { categories } from '../services/apis';
 export default function Home() {
+   const [catalogLink, setCatalogLink] = useState(null)
+
+  useEffect(() => {
+    ;(async () => {
+      try {
+        const res = await apiConnector("GET", categories.CATEGORIES_API)
+        const allCategories = res?.data?.data || []
+        // Pick the first category that actually has courses in it
+        const firstWithCourses =
+          allCategories.find((cat) => cat?.courses?.length > 0) ||
+          allCategories[0]
+
+        if (firstWithCourses) {
+          setCatalogLink(
+            `/catalog/${firstWithCourses.name.split(" ").join("-").toLowerCase()}`
+          )
+        }
+      } catch (error) {
+        console.log("Could not fetch Categories.", error)
+      }
+    })()
+  }, [])
+
   return (
     <div>
       {/* Section 1 */}
@@ -35,7 +60,7 @@ export default function Home() {
         </div>
 
         <div className='flex flex-row gap-7 mt-8'>
-          <CTAButton active={true} linkto={"/signup"}> Learn More</CTAButton>
+          <CTAButton active={true} linkto={"/About"}> Learn More</CTAButton>
           <CTAButton active={false} linkto={"/login"}> Book Demo</CTAButton>
         </div>
 
@@ -59,7 +84,7 @@ export default function Home() {
     </div>
   }
   subheading="Master the art of coding with our interactive and structured courses. Whether you're a beginner or a pro, our platform equips you with the skills to innovate, build, and excel in the tech world!"
-  ctabtn1={{ btnText: "Try it Yourself", linkto: "/signup", active: true }}
+  ctabtn1={{ btnText: "Try it Yourself", linkto: "/signup", active: false }}
   ctabtn2={{ btnText: "Learn More", linkto: "/login", active: false }}
   codeblock={`<!DOCTYPE html>
 <html>
@@ -92,7 +117,7 @@ export default function Home() {
     </div>
   }
   subheading="Master the art of coding with our interactive and structured courses. Whether you're a beginner or a pro, our platform equips you with the skills to innovate, build, and excel in the tech world!"
-  ctabtn1={{ btnText: "Try it Yourself", linkto: "/signup", active: true }}
+  ctabtn1={{ btnText: "Try it Yourself", linkto: "/signup", active: false }}
   ctabtn2={{ btnText: "Learn More", linkto: "/login", active: false }}
   codeblock={`<!DOCTYPE html>
 <html>
@@ -123,7 +148,7 @@ export default function Home() {
     <div className='w-11/12 max-w-[70%] flex flex-col items-center justify-between gap-5 mx-auto'>
       <div className='h-[150px]'></div>
       <div className='flex gap-7 text-white'>
-        <CTAButton active={true} linkto={"/signup"}>
+        <CTAButton active={true} linkto={catalogLink }>
           <div className='flex gap-3 items-center'>
             Explore Full Catalog
             <FaArrowRight />

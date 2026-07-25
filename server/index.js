@@ -1,3 +1,6 @@
+const dotenv = require("dotenv");
+dotenv.config();
+
 const express = require("express");
 const app = express();
 const userRoutes = require("./routes/User");
@@ -10,15 +13,11 @@ const database = require("./config/database");
 const cookieParser = require("cookie-parser");
 const cors = require("cors");
 const { cloudinaryConnect } = require("./config/cloudinary");
-const dotenv = require("dotenv");
+const os = require("os");
 const fileUpload = require("express-fileupload");
 
-
 const PORT = process.env.PORT || 4000;
-console.log(process.env.PORT);
-
-
-dotenv.config();
+console.log("PORT:", PORT);
 
 
 database.Connect();
@@ -36,7 +35,7 @@ app.use(
 app.use(
 	fileUpload({
 		useTempFiles: true,
-		tempFileDir: "/tmp/",
+		tempFileDir: os.tmpdir(),
 	})
 );
 

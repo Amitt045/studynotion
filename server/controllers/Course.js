@@ -37,20 +37,38 @@ exports.createCourse = async (req, res) => {
       instructions: _instructions,
     } = req.body;
 
+    if (!req.files || !req.files.thumbnailImage) {
+      return res.status(400).json({
+        success: false,
+        message: "Thumbnail Image is Mandatory",
+      });
+    }
+
     const thumbnail = req.files.thumbnailImage;
 
-    const tag = JSON.parse(_tag); // convert in into object
-    const instructions = JSON.parse(_instructions);
+    let tag = [];
+    try {
+      tag = typeof _tag === "string" ? JSON.parse(_tag) : (_tag || []);
+    } catch (e) {
+      tag = _tag ? [_tag] : [];
+    }
+
+    let instructions = [];
+    try {
+      instructions = typeof _instructions === "string" ? JSON.parse(_instructions) : (_instructions || []);
+    } catch (e) {
+      instructions = _instructions ? [_instructions] : [];
+    }
 
     if (
       !courseName ||
       !courseDescription ||
       !whatYouWillLearn ||
-      !price ||
+      price === undefined ||
+      price === null ||
+      price === "" ||
       !tag.length ||
-      !thumbnail ||
       !category || 
-      
       !instructions.length
     ) {
       return res.status(400).json({
@@ -62,10 +80,8 @@ exports.createCourse = async (req, res) => {
       status = "Draft";
     }
 
-    const instructorDetails = await User.findById(userId, {
-      accountType: "Instructor",
-    });
-    if (!instructorDetails) {
+    const instructorDetails = await User.findById(userId);
+    if (!instructorDetails || instructorDetails.accountType !== "Instructor") {
       return res.status(404).json({
         success: false,
         message: "Instructor Details Not Found",
@@ -90,7 +106,7 @@ exports.createCourse = async (req, res) => {
       courseDescription,
       instructor: instructorDetails._id,
       whatYouWillLearn: whatYouWillLearn,
-      price,
+      price: Number(price),
       tag,
       category: categoryDetails._id,
       thumbnail: thumbnailImage.secure_url,
@@ -99,7 +115,7 @@ exports.createCourse = async (req, res) => {
     });
 
     await User.findByIdAndUpdate(
-      { _id: instructorDetails._id },
+      instructorDetails._id,
       {
         $push: {
           courses: newCourse._id,
@@ -109,7 +125,7 @@ exports.createCourse = async (req, res) => {
     );
 
     await Category.findByIdAndUpdate(
-      { _id: category },
+      category,
       {
         $push: {
           courses: newCourse._id,
@@ -151,7 +167,7 @@ exports.editCourse = async (req, res) => {
       return res.status(404).json({ error: "Course not found" });
     }
 
-    if (req.files) {
+    if (req.files && req.files.thumbnailImage) {
       console.log("thumbnail update");
       const thumbnail = req.files.thumbnailImage;
       const thumbnailImage = await uploadImageToCloudinary(
@@ -161,10 +177,25 @@ exports.editCourse = async (req, res) => {
       course.thumbnail = thumbnailImage.secure_url;
     }
 
+    // Handle category change if category field updated
+    if (updates.category && updates.category !== course.category.toString()) {
+      await Category.findByIdAndUpdate(course.category, {
+        $pull: { courses: course._id },
+      });
+      await Category.findByIdAndUpdate(updates.category, {
+        $push: { courses: course._id },
+      });
+    }
+
     for (const key in updates) {
       if (updates.hasOwnProperty(key)) {
+        if (key === "courseId" || key === "thumbnailImage") continue;
         if (key === "tag" || key === "instructions") {
-          course[key] = JSON.parse(updates[key]);
+          try {
+            course[key] = typeof updates[key] === "string" ? JSON.parse(updates[key]) : updates[key];
+          } catch (e) {
+            course[key] = updates[key];
+          }
         } else {
           course[key] = updates[key];
         }
